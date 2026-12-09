@@ -81,6 +81,8 @@ export interface PayslipData {
   from_date: string
   to_date: string
   lop_days: number
+  /** null = pay period minus LOP. A number is printed as Actual Payable Days. */
+  actual_payable_days: number | null
   pay_date: string
   custom_deductions: CustomDeduction[]
   reimbursements: Reimbursement[]

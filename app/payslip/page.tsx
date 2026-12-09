@@ -48,6 +48,7 @@ const defaultPayslip = (): PayslipData => ({
   from_date: initialRange.from_date,
   to_date: initialRange.to_date,
   lop_days: 0,
+  actual_payable_days: null,
   pay_date: today,
   custom_deductions: [],
   reimbursements: [],
@@ -117,6 +118,7 @@ export default function PayslipPage() {
     settings.document_font || DEFAULT_DOCUMENT_FONT
   )
   const [amountText, setAmountText] = useState<Partial<Record<AmountField, string>>>({})
+  const [payableDaysText, setPayableDaysText] = useState<string | null>(null)
 
   // Keep the local font selector in sync with saved Settings on first load.
   useEffect(() => {
@@ -174,7 +176,12 @@ export default function PayslipPage() {
         createdAt
       )
       setLeaveSummary(summary)
-      setPayslip((prev) => ({ ...prev, lop_days: summary.excessLeaveDays }))
+      setPayableDaysText(null)
+      setPayslip((prev) => ({
+        ...prev,
+        lop_days: summary.excessLeaveDays,
+        actual_payable_days: null,
+      }))
       setGenerated(false)
     } catch {
       setLeaveSummary(null)
@@ -219,7 +226,9 @@ export default function PayslipPage() {
       year,
       from_date: range.from_date,
       to_date: range.to_date,
+      actual_payable_days: null,
     }))
+    setPayableDaysText(null)
     setGenerated(false)
   }
 
@@ -323,6 +332,7 @@ export default function PayslipPage() {
             basic: payslip.basic,
             hra: payslip.hra,
             pfAmount: payslip.pf_amount,
+            actualPayableDays: payslip.actual_payable_days,
           }
         )
       : null
@@ -364,6 +374,10 @@ export default function PayslipPage() {
   const payCycleDaysInPeriod =
     payslip.from_date && payslip.to_date
       ? getPayCycleDaysInPeriod(payslip.from_date, payslip.to_date)
+      : null
+  const calculatedPayableDays =
+    payCycleDaysInPeriod != null
+      ? parseFloat(Math.max(0, payCycleDaysInPeriod - payslip.lop_days).toFixed(1))
       : null
 
   const handleGenerate = async () => {
@@ -591,6 +605,41 @@ export default function PayslipPage() {
                     {PAY_CYCLE_DAYS} days)
                   </p>
                 )}
+              </div>
+              <div className="col-span-2 space-y-2">
+                <Label>Actual Payable Days</Label>
+                <Input
+                  inputMode="decimal"
+                  value={
+                    payableDaysText != null
+                      ? payableDaysText
+                      : payslip.actual_payable_days != null
+                        ? String(payslip.actual_payable_days)
+                        : calculatedPayableDays != null
+                          ? String(calculatedPayableDays)
+                          : ''
+                  }
+                  onChange={(e) => {
+                    const raw = e.target.value.replace(/[^\d.]/g, '')
+                    setPayableDaysText(raw)
+                    if (raw === '' || raw === '.') {
+                      updatePayslip('actual_payable_days', null)
+                      return
+                    }
+                    const n = parseFloat(raw)
+                    updatePayslip('actual_payable_days', Number.isNaN(n) ? null : n)
+                  }}
+                  onBlur={() => {
+                    if (payableDaysText === '' || payableDaysText === '.') {
+                      setPayableDaysText(null)
+                    }
+                  }}
+                />
+                <p className="text-[11px] text-text-muted leading-relaxed">
+                  {payslip.actual_payable_days != null && calculatedPayableDays != null
+                    ? `Printed as typed. Calculated from the pay period and LOP is ${calculatedPayableDays}. Clear this box to use that again.`
+                    : 'This number is printed as Actual Payable Days and Days Payable. It starts from the pay period minus LOP. Type a different number to override it.'}
+                </p>
               </div>
             </div>
           </div>

@@ -94,6 +94,11 @@ export type SalaryCalculationOptions = {
   specialAllowance?: number | null
   /** PF employee deduction. null or omitted prints nothing. */
   pfAmount?: number | null
+  /**
+   * When set, this number is printed as Actual Payable Days and Days Payable.
+   * Omit it to use the pay period minus LOP.
+   */
+  actualPayableDays?: number | null
 }
 
 export type SalaryCalculation = ReturnType<typeof calculateSalary>
@@ -113,7 +118,12 @@ export function calculateSalary(
 
   const daysInPeriod = getPayCycleDaysInPeriod(fromDate, toDate)
   const totalWorkingDays = PAY_CYCLE_DAYS
-  const effectivePaidDays = parseFloat(Math.max(0, daysInPeriod - lopDays).toFixed(1))
+  const calculatedPaidDays = parseFloat(Math.max(0, daysInPeriod - lopDays).toFixed(1))
+  const overrideDays = options.actualPayableDays
+  const effectivePaidDays =
+    overrideDays != null && !Number.isNaN(Number(overrideDays))
+      ? parseFloat(Math.max(0, Number(overrideDays)).toFixed(1))
+      : calculatedPaidDays
 
   const stdBasic = enteredAmount(options.basic)
   const stdHRA = enteredAmount(options.hra)

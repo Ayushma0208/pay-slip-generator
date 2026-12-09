@@ -80,20 +80,19 @@ export interface PayslipData {
   to_date: string
   lop_days: number
   pay_date: string
-  final_settlement: number
   custom_deductions: CustomDeduction[]
   reimbursements: Reimbursement[]
   /** Extra earning lines (Gift Allowance, etc.) */
   extra_allowances: Reimbursement[]
   showTaxPage: boolean
   selectedTemplate: PayslipTemplateId
-  /** null = auto-calculated from gross salary */
+  /** null = left blank; a blank or zero is omitted from the payslip */
   medical_allowance: number | null
   conveyance_allowance: number | null
   special_allowance: number | null
   basic: number | null
   hra: number | null
-  /** null = auto 12% of basic */
+  /** null = left blank; a blank or zero is omitted from the payslip */
   pf_amount: number | null
 }
 

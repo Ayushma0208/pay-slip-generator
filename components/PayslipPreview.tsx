@@ -309,7 +309,7 @@ export default function PayslipPreview({
     ...customDeductions
       .filter((d) => d.label)
       .map((d) => ({ label: d.label, amount: Number(d.amount) || 0 })),
-  ]
+  ].filter((d) => d.amount !== 0)
 
   const earns = [
     { l: 'Basic', s: c.stdBasic, a: c.actualBasic },
@@ -318,10 +318,7 @@ export default function PayslipPreview({
     { l: 'Conveyance Allowance', s: c.stdConveyance, a: c.actualConveyance },
     { l: 'Special Allowance', s: c.stdSpecial, a: c.actualSpecial },
     ...(c.extraAllowances ?? []).map((a) => ({ l: a.label, s: a.amount, a: a.amount })),
-    ...(c.finalSettlement > 0
-      ? [{ l: 'Final Settlement', s: c.finalSettlement, a: c.finalSettlement }]
-      : []),
-  ]
+  ].filter((e) => e.a !== 0)
 
   const rowN = Math.max(earns.length, deds.length, 3)
 

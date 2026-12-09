@@ -289,45 +289,22 @@ export default function PayslipPreviewT3({
               </tr>
             </thead>
             <tbody>
-              <tr>
-                <td style={earnTd}>Basic Salary</td>
-                <td style={{ ...earnTd, textAlign: 'right' }}>{fmt(c.stdBasic)}</td>
-                <td style={{ ...earnTd, textAlign: 'right' }}>{fmt(c.actualBasic)}</td>
-              </tr>
-              <tr>
-                <td style={earnTd}>House Rent Allow.</td>
-                <td style={{ ...earnTd, textAlign: 'right' }}>{fmt(c.stdHRA)}</td>
-                <td style={{ ...earnTd, textAlign: 'right' }}>{fmt(c.actualHRA)}</td>
-              </tr>
-              <tr>
-                <td style={earnTd}>Medical Allowance</td>
-                <td style={{ ...earnTd, textAlign: 'right' }}>{fmt(c.stdMedical)}</td>
-                <td style={{ ...earnTd, textAlign: 'right' }}>{fmt(c.actualMedical)}</td>
-              </tr>
-              <tr>
-                <td style={earnTd}>Conveyance Allowance</td>
-                <td style={{ ...earnTd, textAlign: 'right' }}>{fmt(c.stdConveyance)}</td>
-                <td style={{ ...earnTd, textAlign: 'right' }}>{fmt(c.actualConveyance)}</td>
-              </tr>
-              <tr>
-                <td style={earnTd}>Special Allowance</td>
-                <td style={{ ...earnTd, textAlign: 'right' }}>{fmt(c.stdSpecial)}</td>
-                <td style={{ ...earnTd, textAlign: 'right' }}>{fmt(c.actualSpecial)}</td>
-              </tr>
-              {(c.extraAllowances ?? []).map((a, i) => (
-                <tr key={`extra-${i}`}>
-                  <td style={earnTd}>{a.label}</td>
-                  <td style={{ ...earnTd, textAlign: 'right' }}>{fmt(a.amount)}</td>
-                  <td style={{ ...earnTd, textAlign: 'right' }}>{fmt(a.amount)}</td>
-                </tr>
-              ))}
-              {c.finalSettlement > 0 ? (
-                <tr>
-                  <td style={earnTd}>Final Settlement</td>
-                  <td style={{ ...earnTd, textAlign: 'right' }}>{fmt(c.finalSettlement)}</td>
-                  <td style={{ ...earnTd, textAlign: 'right' }}>{fmt(c.finalSettlement)}</td>
-                </tr>
-              ) : null}
+              {[
+                { label: 'Basic Salary', amount: c.actualBasic },
+                { label: 'House Rent Allow.', amount: c.actualHRA },
+                { label: 'Medical Allowance', amount: c.actualMedical },
+                { label: 'Conveyance Allowance', amount: c.actualConveyance },
+                { label: 'Special Allowance', amount: c.actualSpecial },
+                ...(c.extraAllowances ?? []).map((a) => ({ label: a.label, amount: a.amount })),
+              ]
+                .filter((row) => row.amount !== 0)
+                .map((row) => (
+                  <tr key={row.label}>
+                    <td style={earnTd}>{row.label}</td>
+                    <td style={{ ...earnTd, textAlign: 'right' }}>{fmt(row.amount)}</td>
+                    <td style={{ ...earnTd, textAlign: 'right' }}>{fmt(row.amount)}</td>
+                  </tr>
+                ))}
               <tr>
                 <td
                   style={{
@@ -389,19 +366,23 @@ export default function PayslipPreviewT3({
               </tr>
             </thead>
             <tbody>
-              <tr>
-                <td style={earnTd}>Provident Fund (12% of Basic)</td>
-                <td style={{ ...earnTd, textAlign: 'right' }}>{fmt(c.pfEmployee)}</td>
-              </tr>
-              <tr>
-                <td style={earnTd}>Professional Tax</td>
-                <td style={{ ...earnTd, textAlign: 'right' }}>{fmt(c.professionalTax)}</td>
-              </tr>
+              {c.pfEmployee !== 0 ? (
+                <tr>
+                  <td style={earnTd}>Provident Fund</td>
+                  <td style={{ ...earnTd, textAlign: 'right' }}>{fmt(c.pfEmployee)}</td>
+                </tr>
+              ) : null}
+              {c.professionalTax !== 0 ? (
+                <tr>
+                  <td style={earnTd}>Professional Tax</td>
+                  <td style={{ ...earnTd, textAlign: 'right' }}>{fmt(c.professionalTax)}</td>
+                </tr>
+              ) : null}
               {customDeductions.map((d, i) =>
-                d.label ? (
+                d.label && Number(d.amount) ? (
                   <tr key={i}>
                     <td style={earnTd}>{d.label}</td>
-                    <td style={{ ...earnTd, textAlign: 'right' }}>{fmt(Number(d.amount) || 0)}</td>
+                    <td style={{ ...earnTd, textAlign: 'right' }}>{fmt(Number(d.amount))}</td>
                   </tr>
                 ) : null
               )}

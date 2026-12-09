@@ -49,6 +49,12 @@ export function getDefaultPfAmount(grossSalary: number): number {
   return parseFloat((grossSalary * 0.5 * 0.12).toFixed(2))
 }
 
+/** A blank component is 0 and is left off the payslip. Typed numbers are not recalculated. */
+function enteredAmount(value: number | null | undefined): number {
+  if (value == null || Number.isNaN(Number(value))) return 0
+  return parseFloat(Number(value).toFixed(2))
+}
+
 function inclusiveCalendarDays(fromDate: string, toDate: string): number {
   const from = new Date(fromDate + 'T12:00:00')
   const to = new Date(toDate + 'T12:00:00')
@@ -75,7 +81,6 @@ export function getPayCycleDaysInPeriod(fromDate: string, toDate: string): numbe
 export type SalaryLineItem = { label: string; amount: number }
 
 export type SalaryCalculationOptions = {
-  finalSettlement?: number
   reimbursements?: SalaryLineItem[]
   /** Extra earning lines (e.g. Gift Allowance) — label + amount */
   extraAllowances?: SalaryLineItem[]
@@ -87,7 +92,7 @@ export type SalaryCalculationOptions = {
   conveyanceAllowance?: number | null
   /** Override standard special allowance (monthly) */
   specialAllowance?: number | null
-  /** Override PF employee deduction (fixed amount instead of 12% of basic) */
+  /** PF employee deduction. null or omitted prints nothing. */
   pfAmount?: number | null
 }
 
@@ -109,64 +114,42 @@ export function calculateSalary(
   const daysInPeriod = getPayCycleDaysInPeriod(fromDate, toDate)
   const totalWorkingDays = PAY_CYCLE_DAYS
   const effectivePaidDays = parseFloat(Math.max(0, daysInPeriod - lopDays).toFixed(1))
-  const ratio = PAY_CYCLE_DAYS > 0 ? effectivePaidDays / PAY_CYCLE_DAYS : 1
 
-  const stdBasic =
-    options.basic != null && !Number.isNaN(options.basic)
-      ? parseFloat(Number(options.basic).toFixed(2))
-      : getDefaultBasic(grossSalary)
-  const stdHRA =
-    options.hra != null && !Number.isNaN(options.hra)
-      ? parseFloat(Number(options.hra).toFixed(2))
-      : getDefaultHra(grossSalary, stdBasic)
-  const stdMedical =
-    options.medicalAllowance != null && !Number.isNaN(options.medicalAllowance)
-      ? parseFloat(Number(options.medicalAllowance).toFixed(2))
-      : getDefaultMedicalAllowance(grossSalary)
-  const stdConveyance =
-    options.conveyanceAllowance != null && !Number.isNaN(options.conveyanceAllowance)
-      ? parseFloat(Number(options.conveyanceAllowance).toFixed(2))
-      : getDefaultConveyanceAllowance(grossSalary)
-  const stdSpecial =
-    options.specialAllowance != null && !Number.isNaN(options.specialAllowance)
-      ? parseFloat(Number(options.specialAllowance).toFixed(2))
-      : getDefaultSpecialAllowance(grossSalary, stdMedical, stdConveyance, stdBasic, stdHRA)
+  const stdBasic = enteredAmount(options.basic)
+  const stdHRA = enteredAmount(options.hra)
+  const stdMedical = enteredAmount(options.medicalAllowance)
+  const stdConveyance = enteredAmount(options.conveyanceAllowance)
+  const stdSpecial = enteredAmount(options.specialAllowance)
 
-  const actualBasic = parseFloat((stdBasic * ratio).toFixed(2))
-  const actualHRA = parseFloat((stdHRA * ratio).toFixed(2))
-  const actualMedical = parseFloat((stdMedical * ratio).toFixed(2))
-  const actualConveyance = parseFloat((stdConveyance * ratio).toFixed(2))
-  const actualSpecial = parseFloat((stdSpecial * ratio).toFixed(2))
-  const finalSettlement = parseFloat(String(options.finalSettlement ?? 0)) || 0
+  const actualBasic = stdBasic
+  const actualHRA = stdHRA
+  const actualMedical = stdMedical
+  const actualConveyance = stdConveyance
+  const actualSpecial = stdSpecial
 
-  const extraAllowancesMonthly = (options.extraAllowances ?? [])
+  const extraAllowances = (options.extraAllowances ?? [])
     .filter((a) => a.label)
     .map((a) => ({
       label: a.label,
-      amount: parseFloat(String(a.amount)) || 0,
+      amount: enteredAmount(parseFloat(String(a.amount))),
     }))
-  const extraAllowances = extraAllowancesMonthly.map((a) => ({
-    label: a.label,
-    amount: parseFloat((a.amount * ratio).toFixed(2)),
-  }))
+    .filter((a) => a.amount !== 0)
   const totalExtraAllowances = parseFloat(
     extraAllowances.reduce((sum, a) => sum + a.amount, 0).toFixed(2)
   )
 
   const salaryEarnings =
     actualBasic + actualHRA + actualMedical + actualConveyance + actualSpecial + totalExtraAllowances
-  const totalEarningsA = parseFloat((salaryEarnings + finalSettlement).toFixed(2))
+  const totalEarningsA = parseFloat(salaryEarnings.toFixed(2))
 
-  const pfEmployee =
-    options.pfAmount != null && !Number.isNaN(options.pfAmount)
-      ? parseFloat((Number(options.pfAmount) * ratio).toFixed(2))
-      : parseFloat((actualBasic * 0.12).toFixed(2))
+  const pfEmployee = enteredAmount(options.pfAmount)
   const totalPfDeductionsB = pfEmployee
 
   const professionalTax = PROFESSIONAL_TAX
   const otherTaxDeductions = customDeductions
     .filter((d) => d.label)
-    .map((d) => ({ label: d.label, amount: parseFloat(String(d.amount)) || 0 }))
+    .map((d) => ({ label: d.label, amount: enteredAmount(parseFloat(String(d.amount))) }))
+    .filter((d) => d.amount !== 0)
   const otherTaxTotal = parseFloat(
     otherTaxDeductions.reduce((sum, d) => sum + d.amount, 0).toFixed(2)
   )
@@ -174,7 +157,8 @@ export function calculateSalary(
 
   const reimbursements = (options.reimbursements ?? [])
     .filter((r) => r.label)
-    .map((r) => ({ label: r.label, amount: parseFloat(String(r.amount)) || 0 }))
+    .map((r) => ({ label: r.label, amount: enteredAmount(parseFloat(String(r.amount))) }))
+    .filter((r) => r.amount !== 0)
   const totalReimbursementsD = parseFloat(
     reimbursements.reduce((sum, r) => sum + r.amount, 0).toFixed(2)
   )
@@ -201,7 +185,6 @@ export function calculateSalary(
     actualMedical,
     actualConveyance,
     actualSpecial,
-    finalSettlement,
     extraAllowances,
     totalExtraAllowances,
     totalEarningsA,

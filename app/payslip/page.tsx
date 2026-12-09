@@ -49,7 +49,6 @@ const defaultPayslip = (): PayslipData => ({
   to_date: initialRange.to_date,
   lop_days: 0,
   pay_date: today,
-  final_settlement: 0,
   custom_deductions: [],
   reimbursements: [],
   extra_allowances: [],
@@ -83,6 +82,21 @@ function SectionHeader({ title }: { title: string }) {
   )
 }
 
+type AmountField =
+  | 'basic'
+  | 'hra'
+  | 'medical_allowance'
+  | 'conveyance_allowance'
+  | 'special_allowance'
+  | 'pf_amount'
+
+function parseAmountInput(raw: string): number | null {
+  const cleaned = raw.replace(/[^\d.]/g, '')
+  if (cleaned === '' || cleaned === '.') return null
+  const n = parseFloat(cleaned)
+  return Number.isNaN(n) ? null : n
+}
+
 export default function PayslipPage() {
   const { settings } = useSettings()
   const [employees, setEmployees] = useState<Employee[]>([])
@@ -101,6 +115,7 @@ export default function PayslipPage() {
   const [documentFont, setDocumentFont] = useState<string>(
     settings.document_font || DEFAULT_DOCUMENT_FONT
   )
+  const [amountText, setAmountText] = useState<Partial<Record<AmountField, string>>>({})
 
   // Keep the local font selector in sync with saved Settings on first load.
   useEffect(() => {
@@ -181,6 +196,18 @@ export default function PayslipPage() {
   const updatePayslip = <K extends keyof PayslipData>(key: K, value: PayslipData[K]) => {
     setPayslip((prev) => ({ ...prev, [key]: value }))
     setGenerated(false)
+  }
+
+  const amountValue = (field: AmountField) => {
+    if (Object.prototype.hasOwnProperty.call(amountText, field)) return amountText[field] ?? ''
+    const stored = payslip[field]
+    return stored == null ? '' : String(stored)
+  }
+
+  const onAmountChange = (field: AmountField, raw: string) => {
+    const cleaned = raw.replace(/[^\d.]/g, '')
+    setAmountText((prev) => ({ ...prev, [field]: cleaned }))
+    updatePayslip(field, parseAmountInput(cleaned))
   }
 
   const setMonthYear = (month: string, year: string) => {
@@ -287,7 +314,6 @@ export default function PayslipPage() {
           payslip.lop_days,
           payslip.custom_deductions,
           {
-            finalSettlement: payslip.final_settlement,
             reimbursements: payslip.reimbursements,
             extraAllowances: payslip.extra_allowances,
             medicalAllowance: payslip.medical_allowance,
@@ -456,21 +482,24 @@ export default function PayslipPage() {
                 const hra = getDefaultHra(gross, basic)
                 const medical = getDefaultMedicalAllowance(gross)
                 const conveyance = getDefaultConveyanceAllowance(gross)
+                const special = getDefaultSpecialAllowance(gross, medical, conveyance, basic, hra)
+                const pf = emp.pf_amount != null ? emp.pf_amount : getDefaultPfAmount(gross)
+                setAmountText({
+                  basic: String(basic),
+                  hra: String(hra),
+                  medical_allowance: String(medical),
+                  conveyance_allowance: String(conveyance),
+                  special_allowance: String(special),
+                  pf_amount: String(pf),
+                })
                 setPayslip((prev) => ({
                   ...prev,
                   basic,
                   hra,
                   medical_allowance: medical,
                   conveyance_allowance: conveyance,
-                  special_allowance: getDefaultSpecialAllowance(
-                    gross,
-                    medical,
-                    conveyance,
-                    basic,
-                    hra
-                  ),
-                  pf_amount:
-                    emp.pf_amount != null ? emp.pf_amount : getDefaultPfAmount(gross),
+                  special_allowance: special,
+                  pf_amount: pf,
                   extra_allowances: [],
                 }))
                 setGenerated(false)
@@ -561,119 +590,62 @@ export default function PayslipPage() {
                   </p>
                 )}
               </div>
-              <div className="space-y-2">
-                <Label>Final Settlement</Label>
-                <Input
-                  type="number"
-                  min={0}
-                  step="0.01"
-                  value={payslip.final_settlement || ''}
-                  onChange={(e) =>
-                    updatePayslip('final_settlement', parseFloat(e.target.value) || 0)
-                  }
-                />
-              </div>
             </div>
           </div>
 
           <div>
             <SectionHeader title="Salary Components (Editable)" />
             <p className="mb-3 text-[11px] text-text-muted">
-              Amounts you enter here are printed on the payslip. Values pre-fill from gross salary;
-              edit any allowance or PF as needed.
+              Amounts you enter here are printed on the payslip as typed. Clear a box to replace the
+              number. A zero, or a blank box, is left off the slip.
             </p>
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
                 <Label>Basic (monthly)</Label>
                 <Input
-                  type="number"
-                  min={0}
-                  step="0.01"
-                  value={payslip.basic ?? salaryCalc?.stdBasic ?? ''}
-                  onChange={(e) =>
-                    updatePayslip(
-                      'basic',
-                      e.target.value === '' ? null : parseFloat(e.target.value) || 0
-                    )
-                  }
+                  inputMode="decimal"
+                  value={amountValue('basic')}
+                  onChange={(e) => onAmountChange('basic', e.target.value)}
                 />
               </div>
               <div className="space-y-2">
                 <Label>HRA (monthly)</Label>
                 <Input
-                  type="number"
-                  min={0}
-                  step="0.01"
-                  value={payslip.hra ?? salaryCalc?.stdHRA ?? ''}
-                  onChange={(e) =>
-                    updatePayslip(
-                      'hra',
-                      e.target.value === '' ? null : parseFloat(e.target.value) || 0
-                    )
-                  }
+                  inputMode="decimal"
+                  value={amountValue('hra')}
+                  onChange={(e) => onAmountChange('hra', e.target.value)}
                 />
               </div>
               <div className="space-y-2">
                 <Label>Medical Allowance (monthly)</Label>
                 <Input
-                  type="number"
-                  min={0}
-                  step="0.01"
-                  value={payslip.medical_allowance ?? salaryCalc?.stdMedical ?? ''}
-                  onChange={(e) =>
-                    updatePayslip(
-                      'medical_allowance',
-                      e.target.value === '' ? null : parseFloat(e.target.value) || 0
-                    )
-                  }
+                  inputMode="decimal"
+                  value={amountValue('medical_allowance')}
+                  onChange={(e) => onAmountChange('medical_allowance', e.target.value)}
                 />
               </div>
               <div className="space-y-2">
                 <Label>Conveyance Allowance (monthly)</Label>
                 <Input
-                  type="number"
-                  min={0}
-                  step="0.01"
-                  value={payslip.conveyance_allowance ?? salaryCalc?.stdConveyance ?? ''}
-                  onChange={(e) =>
-                    updatePayslip(
-                      'conveyance_allowance',
-                      e.target.value === '' ? null : parseFloat(e.target.value) || 0
-                    )
-                  }
+                  inputMode="decimal"
+                  value={amountValue('conveyance_allowance')}
+                  onChange={(e) => onAmountChange('conveyance_allowance', e.target.value)}
                 />
               </div>
               <div className="space-y-2">
                 <Label>Special Allowance (monthly)</Label>
                 <Input
-                  type="number"
-                  min={0}
-                  step="0.01"
-                  value={payslip.special_allowance ?? salaryCalc?.stdSpecial ?? ''}
-                  onChange={(e) =>
-                    updatePayslip(
-                      'special_allowance',
-                      e.target.value === '' ? null : parseFloat(e.target.value) || 0
-                    )
-                  }
+                  inputMode="decimal"
+                  value={amountValue('special_allowance')}
+                  onChange={(e) => onAmountChange('special_allowance', e.target.value)}
                 />
               </div>
               <div className="space-y-2">
                 <Label>PF Amount (monthly)</Label>
                 <Input
-                  type="number"
-                  min={0}
-                  step="0.01"
-                  value={
-                    payslip.pf_amount ??
-                    (selected ? getDefaultPfAmount(Number(selected.gross_salary)) : '')
-                  }
-                  onChange={(e) =>
-                    updatePayslip(
-                      'pf_amount',
-                      e.target.value === '' ? null : parseFloat(e.target.value) || 0
-                    )
-                  }
+                  inputMode="decimal"
+                  value={amountValue('pf_amount')}
+                  onChange={(e) => onAmountChange('pf_amount', e.target.value)}
                 />
               </div>
             </div>

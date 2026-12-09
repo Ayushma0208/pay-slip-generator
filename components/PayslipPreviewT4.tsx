@@ -276,10 +276,7 @@ export default function PayslipPreviewT4({
     { label: 'Conveyance Allowance', amount: c.actualConveyance },
     { label: 'Special Allowance', amount: c.actualSpecial },
     ...(c.extraAllowances ?? []).map((a) => ({ label: a.label, amount: a.amount })),
-  ]
-  if (c.finalSettlement > 0) {
-    earnings.push({ label: 'Final Settlement', amount: c.finalSettlement })
-  }
+  ].filter((e) => e.amount !== 0)
 
   const addressLines = formatPayslipAddressLines(settings.address || '')
 
@@ -393,18 +390,22 @@ export default function PayslipPreviewT4({
               borderLeft: '0.75px solid #d3d3d3',
             }}
           >
-            <div style={{ fontSize: 13, fontWeight: 700, marginBottom: 10 }}>PF Deductions</div>
-            <LineRow label="PF Employee" amount={c.pfEmployee} />
-            <LineRow label="Total PF Deductions" amount={c.totalPfDeductionsB} boldLabel />
+            {c.pfEmployee !== 0 ? (
+              <>
+                <div style={{ fontSize: 13, fontWeight: 700, marginBottom: 10 }}>PF Deductions</div>
+                <LineRow label="PF Employee" amount={c.pfEmployee} />
+                <LineRow label="Total PF Deductions" amount={c.totalPfDeductionsB} boldLabel />
+              </>
+            ) : null}
 
             <div style={{ fontSize: 13, fontWeight: 700, marginTop: 14, marginBottom: 10 }}>
               Taxes &amp; other Deductions
             </div>
             <LineRow label="Professional Tax" amount={c.professionalTax} />
             {customDeductions
-              .filter((d) => d.label)
+              .filter((d) => d.label && Number(d.amount))
               .map((d, i) => (
-                <LineRow key={i} label={d.label} amount={Number(d.amount) || 0} />
+                <LineRow key={i} label={d.label} amount={Number(d.amount)} />
               ))}
             <LineRow
               label="Total Taxes &amp; Other Deductions"

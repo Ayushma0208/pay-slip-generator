@@ -238,6 +238,7 @@ export default function PayslipPreviewT4({
   year,
   customDeductions,
   leaveDetails = [],
+  showLeavePage = true,
   documentFontOverride,
 }: PayslipPreviewProps) {
   const fontFamily = resolveDocumentFont(documentFontOverride ?? settings.document_font)
@@ -441,7 +442,7 @@ export default function PayslipPreviewT4({
         <hr style={{ ...HAIRLINE_BLACK, marginTop: 22 }} />
       </div>
 
-      <LeaveDetailsPage rows={leaveDetails} fontFamily={fontFamily} />
+      {showLeavePage ? <LeaveDetailsPage rows={leaveDetails} fontFamily={fontFamily} /> : null}
     </div>
   )
 }

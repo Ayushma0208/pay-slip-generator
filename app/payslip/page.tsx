@@ -104,6 +104,7 @@ export default function PayslipPage() {
   const [payslip, setPayslip] = useState<PayslipData>(defaultPayslip)
   const [generated, setGenerated] = useState(false)
   const [showTaxPage, setShowTaxPage] = useState(false)
+  const [showLeavePage, setShowLeavePage] = useState(true)
   const [leaveSummary, setLeaveSummary] = useState<ReturnType<typeof calculateMonthlyLeaveSummary> | null>(null)
   const [employeeLeaves, setEmployeeLeaves] = useState<LeaveRecordWithType[]>([])
   const [policyDates, setPolicyDates] = useState<{
@@ -351,6 +352,7 @@ export default function PayslipPage() {
     month: payslip.month,
     year: payslip.year,
     showTaxPage,
+    showLeavePage: payslip.selectedTemplate === 4 && showLeavePage,
     customDeductions: payslip.custom_deductions,
     payDate: payslip.pay_date,
     fromDate: payslip.from_date,
@@ -701,7 +703,27 @@ export default function PayslipPage() {
             </div>
           </div>
 
-          {leaveDetails.length > 0 && (
+          {payslip.selectedTemplate === 4 && (
+            <div>
+              <label className="flex cursor-pointer items-center gap-2">
+                <input
+                  type="checkbox"
+                  checked={showLeavePage}
+                  className="accent-accent"
+                  onChange={(e) => {
+                    setShowLeavePage(e.target.checked)
+                    setGenerated(false)
+                  }}
+                />
+                <span className="text-[13px] text-text-primary">Include leave details (page 2)</span>
+              </label>
+              <p className="mt-1 text-[11px] text-text-muted">
+                Untick this to download a single-page payslip. Tick it to add the leave details sheet.
+              </p>
+            </div>
+          )}
+
+          {payslip.selectedTemplate === 4 && showLeavePage && leaveDetails.length > 0 && (
             <div>
               <SectionHeader title="Leave Details" />
               <p className="mb-3 text-[11px] text-text-muted">
@@ -904,11 +926,10 @@ export default function PayslipPage() {
         <div className="min-w-0 flex-1 overflow-y-auto print:w-full print:overflow-visible">
           <DocumentPreviewFrame
             pages={
-              payslip.selectedTemplate === 1 && showTaxPage
+              (payslip.selectedTemplate === 1 && showTaxPage) ||
+              (payslip.selectedTemplate === 4 && showLeavePage)
                 ? 2
-                : payslip.selectedTemplate === 4
-                  ? 2
-                  : 1
+                : 1
             }
           >
             {payslip.selectedTemplate === 1 ? <PayslipPreview {...previewProps} /> : null}

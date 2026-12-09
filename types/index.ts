@@ -64,6 +64,8 @@ export interface PayslipPreviewProps {
   month: string
   year: string
   showTaxPage: boolean
+  /** Template 4 only. When false, the leave-details sheet is omitted. */
+  showLeavePage?: boolean
   customDeductions: CustomDeduction[]
   payDate: string
   fromDate: string

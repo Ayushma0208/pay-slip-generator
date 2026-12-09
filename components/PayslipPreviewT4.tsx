@@ -291,7 +291,10 @@ export default function PayslipPreviewT4({
         backgroundColor: '#fff',
       }}
     >
-      <div className="payslip-t4-page payslip-page" style={pageStyle}>
+      <div
+        className="payslip-t4-page payslip-page"
+        style={{ ...pageStyle, position: 'relative', paddingBottom: 96 }}
+      >
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 16 }}>
           <div style={{ minWidth: 0, flex: 1, paddingTop: 2 }}>
             <div style={{ fontSize: 24, fontWeight: 700, letterSpacing: 0, lineHeight: 1.1, marginBottom: 22 }}>
@@ -433,13 +436,22 @@ export default function PayslipPreviewT4({
           </div>
         ) : null}
 
-        <div style={{ marginTop: 14, fontSize: 13, lineHeight: 1.4 }}>
-          <span style={{ fontWeight: 700 }}>**Note : </span>
-          <span style={{ fontStyle: 'italic' }}>
-            All amounts displayed in this payslip are in INR
-          </span>
+        <div
+          style={{
+            position: 'absolute',
+            left: 48,
+            right: 48,
+            bottom: 40,
+          }}
+        >
+          <div style={{ fontSize: 13, lineHeight: 1.4 }}>
+            <span style={{ fontWeight: 700 }}>**Note : </span>
+            <span style={{ fontStyle: 'italic' }}>
+              All amounts displayed in this payslip are in INR
+            </span>
+          </div>
+          <hr style={{ ...HAIRLINE_BLACK, marginTop: 10 }} />
         </div>
-        <hr style={{ ...HAIRLINE_BLACK, marginTop: 22 }} />
       </div>
 
       {showLeavePage ? <LeaveDetailsPage rows={leaveDetails} fontFamily={fontFamily} /> : null}
